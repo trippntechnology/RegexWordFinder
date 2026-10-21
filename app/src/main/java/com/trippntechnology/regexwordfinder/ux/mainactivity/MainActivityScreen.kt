@@ -1,6 +1,5 @@
 package com.trippntechnology.regexwordfinder.ux.mainactivity
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,12 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,9 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -61,10 +57,13 @@ fun MainActivityScreen(viewModel: MainActivityViewModel = koinViewModel()) {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun MainActivityContent(uiState: MainActivityUiState) {
-    val queries by uiState.queriesFlow.collectAsStateWithLifecycle()
+    val excludedCharacters by uiState.excludedCharactersFlow.collectAsStateWithLifecycle()
+    val includedCharacters by uiState.includedCharactersFlow.collectAsStateWithLifecycle()
+    val regex by uiState.regexFlow.collectAsStateWithLifecycle()
     val results by uiState.resultsFlow.collectAsStateWithLifecycle()
     val isChecked by uiState.checkboxCheckedFlow.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    var regexFieldFocused by remember { mutableStateOf(false) }
 
     // For scrolling to a word
     val listState = remember { LazyListState() }
@@ -108,10 +107,16 @@ private fun MainActivityContent(uiState: MainActivityUiState) {
             )
         },
         floatingActionButton = {
-            RegexActionButton(
-                uiState = uiState,
-                queries = queries
-            )
+            if (regexFieldFocused) {
+                FloatingActionButton(
+                    onClick = {
+                        uiState.onRegexChanged(insertNegatedCharacterClass(regex))
+                        focusRequester.requestFocus()
+                    }
+                ) {
+                    Text("[^]")
+                }
+            }
         },
     ) { paddingValues ->
         Column(
@@ -120,7 +125,14 @@ private fun MainActivityContent(uiState: MainActivityUiState) {
                 .padding(16.dp)
         ) {
             Column {
-                QueryFields(queries = queries, uiState = uiState, focusRequester = focusRequester)
+                QueryFields(
+                    excludedCharacters = excludedCharacters,
+                    includedCharacters = includedCharacters,
+                    regex = regex,
+                    uiState = uiState,
+                    focusRequester = focusRequester,
+                    onRegexFocusChanged = { regexFieldFocused = it },
+                )
                 Text(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -134,102 +146,62 @@ private fun MainActivityContent(uiState: MainActivityUiState) {
         }
     }
 
-    LaunchedEffect(queries) { focusRequester.requestFocus() }
-}
-
-private fun pasteInto(textFieldValue: TextFieldValue, clipText: String, offset: Int = 0): TextFieldValue {
-    val sb = StringBuilder(textFieldValue.text)
-    val position = textFieldValue.selection.min
-    sb.insert(position, clipText)
-    return TextFieldValue(text = sb.toString(), selection = TextRange(position + clipText.length + offset))
-}
-
-private const val DOES_NOT_CONTAIN_REGEX = "[^]"
-private const val LOOKAHEAD_EXISTS_REGEX = "(?=.*)"
-private const val LOOKAHEAD_EXCLUDES_REGEX = "(?!.*[])"
-
-@Composable
-private fun RegexActionButton(
-    uiState: MainActivityUiState,
-    queries: List<TextFieldValue>
-) {
-    var fabMenuExpanded by remember { mutableStateOf(false) }
-    val rotation by
-    animateFloatAsState(
-        targetValue = if (fabMenuExpanded) 45f else 0f,
-        label = "fabRotation"
-    )
-
-    FloatingActionButtonMenu(
-        expanded = fabMenuExpanded,
-        button = {
-            FloatingActionButton(onClick = { fabMenuExpanded = !fabMenuExpanded }) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = if (fabMenuExpanded) "Close menu" else "Open menu",
-                    modifier = Modifier.rotate(rotation)
-                )
-            }
-        }
-    ) {
-        FloatingActionButtonMenuItem(
-            onClick = {
-                uiState.onQueryChanged(queries.lastIndex, pasteInto(queries.last(), DOES_NOT_CONTAIN_REGEX, -1))
-                fabMenuExpanded = false
-            },
-            icon = { Text(DOES_NOT_CONTAIN_REGEX) },
-            text = { Text("Does Not Match") }
-        )
-        FloatingActionButtonMenuItem(
-            onClick = {
-                uiState.onQueryChanged(queries.lastIndex, pasteInto(queries.last(), LOOKAHEAD_EXISTS_REGEX, -1))
-                fabMenuExpanded = false
-            },
-            icon = { Text(LOOKAHEAD_EXISTS_REGEX) },
-            text = { Text("Contains") }
-        )
-        FloatingActionButtonMenuItem(
-            onClick = {
-                uiState.onQueryChanged(queries.lastIndex, pasteInto(queries.last(), LOOKAHEAD_EXCLUDES_REGEX, -2))
-                fabMenuExpanded = false
-            },
-            icon = { Text(LOOKAHEAD_EXCLUDES_REGEX) },
-            text = { Text("Excludes") }
-        )
-        FloatingActionButtonMenuItem(
-            onClick = {
-                uiState.onAddQuery()
-                fabMenuExpanded = false
-            },
-            icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "Add query") },
-            text = { Text("Add query") }
-        )
-    }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
 }
 
 @Composable
 private fun QueryFields(
-    queries: List<TextFieldValue>,
+    excludedCharacters: TextFieldValue,
+    includedCharacters: TextFieldValue,
+    regex: TextFieldValue,
     uiState: MainActivityUiState,
-    focusRequester: FocusRequester
+    focusRequester: FocusRequester,
+    onRegexFocusChanged: (Boolean) -> Unit,
 ) {
-    queries.forEachIndexed { index, query ->
-        FilterTextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (index < queries.size - 1) Modifier.padding(bottom = 8.dp) else Modifier)
-                .then(if (index == queries.size - 1) Modifier.focusRequester(focusRequester) else Modifier),
-            query = query,
-            placeholder = "Regex",
-            onQueryChange = { uiState.onQueryChanged(index, it) },
-            onSearch = uiState.onSearch,
-            onRemove = if (index > 0) {
-                { uiState.onRemoveQuery(index) }
-            } else null,
-            onClear = { uiState.onClearQuery(index) },
-            enabled = index == queries.size - 1,
-        )
-    }
+    FilterTextField(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        query = excludedCharacters,
+        label = "Excluded characters",
+        placeholder = "Spaces ignored",
+        onQueryChange = uiState.onExcludedCharactersChanged,
+        onSearch = uiState.onSearch,
+        onClear = uiState.onClearExcludedCharacters,
+    )
+    FilterTextField(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        query = includedCharacters,
+        label = "Included characters",
+        placeholder = "Spaces ignored",
+        onQueryChange = uiState.onIncludedCharactersChanged,
+        onSearch = uiState.onSearch,
+        onClear = uiState.onClearIncludedCharacters,
+    )
+    FilterTextField(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)
+            .onFocusChanged { onRegexFocusChanged(it.isFocused) },
+        query = regex,
+        label = "Regex",
+        placeholder = "Regex",
+        onQueryChange = uiState.onRegexChanged,
+        onSearch = uiState.onSearch,
+        onClear = uiState.onClearRegex,
+    )
+}
+
+private fun insertNegatedCharacterClass(regex: TextFieldValue): TextFieldValue {
+    val start = regex.selection.min
+    val end = regex.selection.max
+    val text = regex.text.replaceRange(start, end, "[^]")
+    return TextFieldValue(
+        text = text,
+        selection = TextRange(start + 2),
+    )
 }
 
 @Composable

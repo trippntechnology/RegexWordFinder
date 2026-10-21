@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.trippntechnology.regexwordfinder.ext.stateInDefault
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import okio.Path.Companion.toPath
 import okio.assetfilesystem.asFileSystem
@@ -19,7 +18,9 @@ class MainActivityViewModel(
 ) : ViewModel() {
 
     private val random = Random(LocalDateTime.now().nano)
-    private val queriesFlow = MutableStateFlow(listOf<TextFieldValue>(TextFieldValue("")))
+    private val excludedCharactersFlow = MutableStateFlow(TextFieldValue(""))
+    private val includedCharactersFlow = MutableStateFlow(TextFieldValue(""))
+    private val regexFlow = MutableStateFlow(TextFieldValue(""))
     private val checkboxCheckedFlow = MutableStateFlow(false)
     private val completeWords: List<String>
     private val popularWords: List<String>
@@ -29,16 +30,20 @@ class MainActivityViewModel(
 
     val uiState = MainActivityUiState(
         checkboxCheckedFlow = checkboxCheckedFlow.stateInDefault(viewModelScope, false),
-        queriesFlow = queriesFlow.stateInDefault(viewModelScope, listOf(TextFieldValue(""))),
+        excludedCharactersFlow = excludedCharactersFlow.stateInDefault(viewModelScope, TextFieldValue("")),
+        includedCharactersFlow = includedCharactersFlow.stateInDefault(viewModelScope, TextFieldValue("")),
+        regexFlow = regexFlow.stateInDefault(viewModelScope, TextFieldValue("")),
         resultsFlow = resultsFlow.stateInDefault(viewModelScope, emptyList()),
         scrollToWordFlow = scrollToWordFlow,
 
-        onAddQuery = ::onAddQuery,
         onCheckboxChanged = ::onCheckboxChanged,
         onChooseRandomWord = ::onChooseRandomWord,
-        onClearQuery = ::onClearQuery,
-        onQueryChanged = ::onQueryChange,
-        onRemoveQuery = ::onRemoveQuery,
+        onExcludedCharactersChanged = { excludedCharactersFlow.value = it },
+        onIncludedCharactersChanged = { includedCharactersFlow.value = it },
+        onRegexChanged = { regexFlow.value = it },
+        onClearExcludedCharacters = { clearField(excludedCharactersFlow) },
+        onClearIncludedCharacters = { clearField(includedCharactersFlow) },
+        onClearRegex = { clearField(regexFlow) },
         onSearch = ::onSearch,
     )
 
@@ -56,20 +61,8 @@ class MainActivityViewModel(
         resultsFlow.value = completeWords
     }
 
-    private fun onRemoveQuery(index: Int) {
-        queriesFlow.update { list ->
-            val mutableList = list.toMutableList()
-            mutableList.removeAt(index)
-            mutableList
-        }
-    }
-
-    private fun onClearQuery(index: Int) {
-        queriesFlow.update { list ->
-            val mutableList = list.toMutableList()
-            mutableList[index] = TextFieldValue("")
-            mutableList
-        }
+    private fun clearField(field: MutableStateFlow<TextFieldValue>) {
+        field.value = TextFieldValue("")
         onSearch()
     }
 
@@ -99,26 +92,14 @@ class MainActivityViewModel(
         onSearch()
     }
 
-    private fun onAddQuery() {
-        queriesFlow.update { list ->
-            val mutableList = list.toMutableList()
-            mutableList.add(TextFieldValue(""))
-            mutableList
-        }
-    }
-
-    private fun onQueryChange(index: Int, query: TextFieldValue) {
-        queriesFlow.update { list ->
-            val mutableList = list.toMutableList()
-            mutableList[index] = query
-            mutableList
-        }
-    }
-
     private fun onSearch() {
         resultsFlow.value = if (checkboxCheckedFlow.value) popularWords else completeWords
-        queriesFlow.value.forEach { query ->
-            val pattern = query.text
+        val patterns = listOf(
+            excludedCharactersPattern(excludedCharactersFlow.value.text),
+            includedCharactersPattern(includedCharactersFlow.value.text),
+            regexFlow.value.text,
+        )
+        patterns.forEach { pattern ->
             resultsFlow.value = if (pattern.isNotBlank()) {
                 try {
                     val regex = Regex(pattern = pattern, option = RegexOption.IGNORE_CASE)
@@ -134,3 +115,15 @@ class MainActivityViewModel(
         const val MAX_UNIQUE_WORD_ATTEMPTS = 3
     }
 }
+
+internal fun excludedCharactersPattern(characters: String): String =
+    characters.filterNot(Char::isWhitespace)
+        .toList()
+        .distinct()
+        .joinToString(separator = "") { "(?!.*${Regex.escape(it.toString())})" } + ".*"
+
+internal fun includedCharactersPattern(characters: String): String =
+    characters.filterNot(Char::isWhitespace)
+        .toList()
+        .distinct()
+        .joinToString(separator = "") { "(?=.*${Regex.escape(it.toString())})" } + ".*"

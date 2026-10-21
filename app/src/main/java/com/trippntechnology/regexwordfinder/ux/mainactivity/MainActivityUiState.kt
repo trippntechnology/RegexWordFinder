@@ -6,15 +6,19 @@ import kotlinx.coroutines.flow.StateFlow
 
 data class MainActivityUiState(
     val checkboxCheckedFlow: StateFlow<Boolean> = MutableStateFlow(false),
-    val queriesFlow: StateFlow<List<TextFieldValue>> = MutableStateFlow(listOf(TextFieldValue(""))),
+    val excludedCharactersFlow: StateFlow<TextFieldValue> = MutableStateFlow(TextFieldValue("")),
+    val includedCharactersFlow: StateFlow<TextFieldValue> = MutableStateFlow(TextFieldValue("")),
+    val regexFlow: StateFlow<TextFieldValue> = MutableStateFlow(TextFieldValue("")),
     val resultsFlow: StateFlow<List<String>> = MutableStateFlow(emptyList()),
     val scrollToWordFlow: StateFlow<String?> = MutableStateFlow(null),
 
-    val onAddQuery: () -> Unit = {},
     val onCheckboxChanged: (Boolean) -> Unit = {},
     val onChooseRandomWord: () -> Unit = {},
-    val onClearQuery: (Int) -> Unit = {},
-    val onQueryChanged: (Int, TextFieldValue) -> Unit = { _, _ -> },
-    val onRemoveQuery: (Int) -> Unit = {},
+    val onExcludedCharactersChanged: (TextFieldValue) -> Unit = {},
+    val onIncludedCharactersChanged: (TextFieldValue) -> Unit = {},
+    val onRegexChanged: (TextFieldValue) -> Unit = {},
+    val onClearExcludedCharacters: () -> Unit = {},
+    val onClearIncludedCharacters: () -> Unit = {},
+    val onClearRegex: () -> Unit = {},
     val onSearch: () -> Unit = {},
 )

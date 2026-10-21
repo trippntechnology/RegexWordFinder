@@ -33,6 +33,7 @@ import com.trippntechnology.regexwordfinder.ui.theme.AppTheme
 fun FilterTextField(
     query: TextFieldValue,
     placeholder: String,
+    label: String? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onQueryChange: (TextFieldValue) -> Unit,
@@ -47,6 +48,7 @@ fun FilterTextField(
         value = query,
         onValueChange = onQueryChange,
         placeholder = { Text(text = placeholder) },
+        label = label?.let { labelText -> { Text(text = labelText) } },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (query.text.isNotBlank()) {
