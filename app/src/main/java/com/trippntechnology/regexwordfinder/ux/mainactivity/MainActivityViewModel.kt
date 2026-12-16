@@ -1,7 +1,6 @@
 package com.trippntechnology.regexwordfinder.ux.mainactivity
 
 import android.app.Application
-import android.widget.Toast
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,7 +25,7 @@ class MainActivityViewModel(
     private val popularWords: List<String>
 
     private val resultsFlow = MutableStateFlow<List<String>>(emptyList())
-    private val scrollToWordFlow = MutableStateFlow<String?>(null)
+    private val randomWordFlow = MutableStateFlow<String?>(null)
 
     val uiState = MainActivityUiState(
         checkboxCheckedFlow = checkboxCheckedFlow.stateInDefault(viewModelScope, false),
@@ -34,7 +33,7 @@ class MainActivityViewModel(
         includedCharactersFlow = includedCharactersFlow.stateInDefault(viewModelScope, TextFieldValue("")),
         regexFlow = regexFlow.stateInDefault(viewModelScope, TextFieldValue("")),
         resultsFlow = resultsFlow.stateInDefault(viewModelScope, emptyList()),
-        scrollToWordFlow = scrollToWordFlow,
+        randomWordFlow = randomWordFlow,
 
         onCheckboxChanged = ::onCheckboxChanged,
         onChooseRandomWord = ::onChooseRandomWord,
@@ -80,8 +79,7 @@ class MainActivityViewModel(
             if (randomWord == null) {
                 randomWord = currentResults[random.nextInt(currentResults.size)]
             }
-            scrollToWordFlow.value = randomWord
-            Toast.makeText(application, randomWord, Toast.LENGTH_SHORT).show()
+            randomWordFlow.value = randomWord
         }
     }
 
@@ -93,6 +91,7 @@ class MainActivityViewModel(
     }
 
     private fun onSearch() {
+        randomWordFlow.value = null
         resultsFlow.value = if (checkboxCheckedFlow.value) popularWords else completeWords
         val patterns = listOf(
             excludedCharactersPattern(excludedCharactersFlow.value.text),

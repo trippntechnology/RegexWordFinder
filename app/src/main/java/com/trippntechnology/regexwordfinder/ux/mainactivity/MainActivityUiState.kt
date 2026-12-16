@@ -10,7 +10,8 @@ data class MainActivityUiState(
     val includedCharactersFlow: StateFlow<TextFieldValue> = MutableStateFlow(TextFieldValue("")),
     val regexFlow: StateFlow<TextFieldValue> = MutableStateFlow(TextFieldValue("")),
     val resultsFlow: StateFlow<List<String>> = MutableStateFlow(emptyList()),
-    val scrollToWordFlow: StateFlow<String?> = MutableStateFlow(null),
+    /** The word picked by the random word button, highlighted until the next search. */
+    val randomWordFlow: StateFlow<String?> = MutableStateFlow(null),
 
     val onCheckboxChanged: (Boolean) -> Unit = {},
     val onChooseRandomWord: () -> Unit = {},

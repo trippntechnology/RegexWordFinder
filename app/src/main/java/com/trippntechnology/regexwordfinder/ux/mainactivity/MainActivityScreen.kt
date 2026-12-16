@@ -1,5 +1,6 @@
 package com.trippntechnology.regexwordfinder.ux.mainactivity
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -29,10 +31,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,13 +60,13 @@ fun MainActivityScreen(viewModel: MainActivityViewModel = koinViewModel()) {
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun MainActivityContent(uiState: MainActivityUiState) {
     val excludedCharacters by uiState.excludedCharactersFlow.collectAsStateWithLifecycle()
     val includedCharacters by uiState.includedCharactersFlow.collectAsStateWithLifecycle()
     val regex by uiState.regexFlow.collectAsStateWithLifecycle()
     val results by uiState.resultsFlow.collectAsStateWithLifecycle()
     val isChecked by uiState.checkboxCheckedFlow.collectAsStateWithLifecycle()
+    val randomWord by uiState.randomWordFlow.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
     var regexFieldFocused by remember { mutableStateOf(false) }
 
@@ -69,8 +74,8 @@ private fun MainActivityContent(uiState: MainActivityUiState) {
     val listState = remember { LazyListState() }
     val coroutineScope = rememberCoroutineScope()
     // Scroll when requested
-    LaunchedEffect(uiState.scrollToWordFlow, results) {
-        uiState.scrollToWordFlow.collectLatest { word ->
+    LaunchedEffect(uiState.randomWordFlow, results) {
+        uiState.randomWordFlow.collectLatest { word ->
             if (word != null) {
                 val index = results.indexOf(word)
                 if (index >= 0) {
@@ -133,16 +138,12 @@ private fun MainActivityContent(uiState: MainActivityUiState) {
                     focusRequester = focusRequester,
                     onRegexFocusChanged = { regexFieldFocused = it },
                 )
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 8.dp),
-                    text = "Count: ${results.size}",
-                    textAlign = TextAlign.End,
-                    style = MaterialTheme.typography.bodySmall
+                ResultsInfo(
+                    count = results.size,
+                    randomWord = randomWord,
                 )
             }
-            ResultsList(results = results, listState = listState)
+            ResultsList(results = results, randomWord = randomWord, listState = listState)
         }
     }
 
@@ -205,8 +206,41 @@ private fun insertNegatedCharacterClass(regex: TextFieldValue): TextFieldValue {
 }
 
 @Composable
+private fun ResultsInfo(count: Int, randomWord: String?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (randomWord != null) {
+            Icon(
+                modifier = Modifier.size(16.dp),
+                imageVector = Icons.Outlined.Die,
+                contentDescription = "Random word",
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                modifier = Modifier.padding(start = 4.dp),
+                text = randomWord,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Text(
+            modifier = Modifier.weight(1f),
+            text = "Count: $count",
+            textAlign = TextAlign.End,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
 private fun ResultsList(
     results: List<String>,
+    randomWord: String?,
     listState: LazyListState
 ) {
     LazyColumn(state = listState) {
@@ -216,9 +250,16 @@ private fun ResultsList(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 result.forEach { word ->
+                    val isRandomWord = word == randomWord
                     Text(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(if (isRandomWord) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                            .padding(horizontal = 4.dp),
                         text = word,
+                        color = if (isRandomWord) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified,
+                        fontWeight = if (isRandomWord) FontWeight.Bold else null,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -238,7 +279,8 @@ private fun Preview() {
         "strawberry", "tangerine", "watermelon", "apricot", "blueberry"
     )
     val uiState = MainActivityUiState(
-        resultsFlow = MutableStateFlow(wordsList)
+        resultsFlow = MutableStateFlow(wordsList),
+        randomWordFlow = MutableStateFlow("cherry"),
     )
     AppTheme { MainActivityContent(uiState) }
 }
