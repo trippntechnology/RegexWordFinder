@@ -1,19 +1,19 @@
 [versions]
-agp = "9.5.0" # see https://developer.android.com/studio/releases/gradle-plugin
-androidxComposeMaterial3 = "1.5.0-beta02" # see https://developer.android.com/jetpack/androidx/releases/compose-material3
+agp = "9.5.3" # see https://developer.android.com/studio/releases/gradle-plugin
+androidxComposeMaterial3 = "1.5.0" # see https://developer.android.com/jetpack/androidx/releases/compose-material3
 androidxComposeMaterialIconsExtended = "1.7.8"
-androidxCore = "1.19.1"
+androidxCore = "1.20.0"
 androidxEspressoCore = "3.7.0"
-androidxLifecycle = "2.11.0"
+androidxLifecycle = "2.11.1"
 androidxSplashScreen = "1.2.0"
 androidxTestJunit = "1.3.0"
 assertk = "0.28.1"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.8"
 junit = "4.13.2"
 koin = "4.2.2"
 kotlin = "2.4.21" # see https://developer.android.com/jetpack/androidx/releases/compose-kotlin
-kotlinxSerializationJson = "1.12.0"
-ksp = "2.3.13" # https://search.maven.org/artifact/com.google.devtools.ksp/symbol-processing-api
+kotlinxSerializationJson = "1.13.0"
+ksp = "2.3.16" # https://search.maven.org/artifact/com.google.devtools.ksp/symbol-processing-api
 okio = "3.18.2"
 undercouchDownload = "5.7.0"
 

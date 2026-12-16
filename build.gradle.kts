@@ -17,16 +17,21 @@ allprojects {
     apply(plugin = "de.undercouch.download")
 
 
+    // The config version is part of the cached file name, so bumping it re-downloads instead of
+    // reusing a config cached for an older detekt.
+    val detektConfigVersion = "v3"
+    val detektConfigFile = "$projectDir/build/config/detektConfig-$detektConfigVersion.yml"
+
     tasks.register<Download>("downloadDetektConfig") {
-        onlyIf { !file("$projectDir/build/config/detektConfig.yml").exists() }
-        src("https://mobile-cdn.churchofjesuschrist.org/android/build/detekt/v2/detektConfig-latest.yml")
-        dest("$projectDir/build/config/detektConfig.yml")
+        onlyIf { !file(detektConfigFile).exists() }
+        src("https://mobile-cdn.churchofjesuschrist.org/android/build/detekt/$detektConfigVersion/detektConfig-latest.yml")
+        dest(detektConfigFile)
     }
 
     extensions.configure<DetektExtension>("detekt") {
         allRules = true
         buildUponDefaultConfig = true
-        config.setFrom(files("$projectDir/build/config/detektConfig.yml"))
+        config.setFrom(files(detektConfigFile))
     }
 
     tasks.withType<Detekt>().configureEach {
