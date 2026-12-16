@@ -11,7 +11,7 @@ assertk = "0.28.1"
 detekt = "2.0.0-alpha.8"
 junit = "4.13.2"
 koin = "4.2.2"
-kotlin = "2.4.21" # see https://developer.android.com/jetpack/androidx/releases/compose-kotlin
+kotlin = "2.5.0" # see https://developer.android.com/jetpack/androidx/releases/compose-kotlin
 kotlinxSerializationJson = "1.13.0"
 ksp = "2.3.16" # https://search.maven.org/artifact/com.google.devtools.ksp/symbol-processing-api
 okio = "3.18.2"
@@ -20,7 +20,6 @@ undercouchDownload = "5.7.0"
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 detekt-plugin = { id = "dev.detekt", version.ref = "detekt" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 undercouch-download-plugin = { id = "de.undercouch.download", version.ref = "undercouchDownload" }
